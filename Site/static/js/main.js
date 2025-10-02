@@ -328,18 +328,19 @@ async function sendMessage() {
         
         const data = await response.json();
         
-        if (data.status === 'success') {
+        if (response.ok && data.status === 'success') {
             // Remover indicador de digitação
             removeTypingIndicator();
             // Adicionar resposta do bot
             addMessage(data.resposta, 'bot');
         } else {
-            throw new Error(data.message);
+            const mensagemErro = (data && data.message) ? data.message : 'Falha ao processar sua mensagem.';
+            throw new Error(mensagemErro);
         }
     } catch (error) {
         console.error('Erro no chat:', error);
         removeTypingIndicator();
-        addMessage('Desculpe, ocorreu um erro. Tente novamente.', 'bot');
+        addMessage('Estou com instabilidade agora. Tente novamente em instantes.', 'bot');
     }
 }
 

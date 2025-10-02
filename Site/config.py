@@ -8,7 +8,8 @@ class Config:
     """Configurações da aplicação"""
     
     # Configurações da API
-    GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', 'AIzaSyChBgsam36iC9IS-sUKAPVCi9WlnO_eT-w')
+    # Não defina uma chave padrão em código-fonte. Use variáveis de ambiente.
+    GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
     
     # Configurações do Flask
     SECRET_KEY = os.getenv('FLASK_SECRET_KEY', 'edutech-secret-key-2024')
@@ -22,7 +23,13 @@ class Config:
     DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///edutech.db')
     
     # Configurações de CORS
-    CORS_ORIGINS = ['http://localhost:3000', 'http://localhost:5000', 'http://127.0.0.1:5000']
+    CORS_ORIGINS = [
+        'http://localhost:3000',
+        'http://localhost:5000',
+        'http://127.0.0.1:5000',
+        'https://estudamais.onrender.com',
+        'https://www.estudamais.onrender.com'
+    ]
     
     # Configurações de upload
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size

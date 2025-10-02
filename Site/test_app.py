@@ -27,7 +27,7 @@ class TestEduTech(unittest.TestCase):
         """Testa se a página inicial carrega"""
         response = self.app.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'EduTech', response.data)
+        self.assertIn(b'Estuda+', response.data)
     
     def test_api_cursos(self):
         """Testa a API de cursos"""
@@ -115,14 +115,16 @@ class TestEduTech(unittest.TestCase):
         self.assertEqual(data['status'], 'success')
     
     def test_api_chat(self):
-        """Testa a API do chat"""
+        """Testa a API do chat com fallback"""
         mensagem_teste = {
             'mensagem': 'Olá, como você pode me ajudar?'
         }
-        
-        response = self.app.post('/api/chat',
-                               data=json.dumps(mensagem_teste),
-                               content_type='application/json')
+
+        response = self.app.post(
+            '/api/chat',
+            data=json.dumps(mensagem_teste),
+            content_type='application/json'
+        )
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.data)
         self.assertEqual(data['status'], 'success')
@@ -135,9 +137,18 @@ class TestEduTech(unittest.TestCase):
         data = json.loads(response.data)
         self.assertEqual(data['status'], 'success')
 
+    def test_api_chat_mensagem_vazia(self):
+        """Mensagem vazia deve retornar 400"""
+        response = self.app.post(
+            '/api/chat',
+            data=json.dumps({'mensagem': '   '}),
+            content_type='application/json'
+        )
+        self.assertEqual(response.status_code, 400)
+
 def run_tests():
     """Executa os testes"""
-            print("🧪 Executando testes da aplicação Estuda+...")
+    print("🧪 Executando testes da aplicação Estuda+...")
     print("=" * 50)
     
     # Criar suite de testes

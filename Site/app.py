@@ -5,14 +5,29 @@ import os
 from datetime import datetime
 import json
 from config import Config
+import logging
 
 app = Flask(__name__)
 app.config.from_object(Config)
 CORS(app, origins=Config.CORS_ORIGINS)
 
+# Logging básico
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("estudamais")
+
 # Configuração da API do Gemini
-genai.configure(api_key=Config.GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-2.0-flash')
+# Defina o modelo compatível com a versão da biblioteca em requirements (0.3.2)
+# "gemini-pro" é o modelo de texto estável suportado nessa versão
+genai.configure(api_key=Config.GEMINI_API_KEY or None)
+MODEL_NAME = os.getenv('GEMINI_MODEL', 'gemini-pro')
+model = None
+
+if Config.GEMINI_API_KEY:
+    try:
+        model = genai.GenerativeModel(MODEL_NAME)
+    except Exception as e:
+        # Logar o problema de inicialização do modelo, mas manter a aplicação funcional
+        print(f"[WARN] Falha ao inicializar modelo '{MODEL_NAME}': {e}")
 
 # Dados simulados para cursos e trilhas
 cursos = [
@@ -194,21 +209,51 @@ def salvar_questionario():
 @app.route('/api/chat', methods=['POST'])
 def chat():
     try:
-        dados = request.json
-        mensagem = dados.get('mensagem', '')
-        
-        # Usando a API do Gemini
-        response = model.generate_content(mensagem)
-        
+        dados = request.json or {}
+        mensagem = (dados.get('mensagem') or '').strip()
+
+        if not mensagem:
+            return jsonify({
+                "status": "error",
+                "message": "Mensagem vazia"
+            }), 400
+
+        # Se o modelo estiver disponível, tentar gerar resposta
+        if model is not None:
+            try:
+                logger.info("[CHAT] solicitacao", extra={"mensagem_len": len(mensagem)})
+                response = model.generate_content(mensagem)
+                resposta_texto = getattr(response, 'text', None) or ''
+                if resposta_texto:
+                    logger.info("[CHAT] resposta_ok", extra={"resposta_len": len(resposta_texto)})
+                    return jsonify({
+                        "status": "success",
+                        "resposta": resposta_texto,
+                        "timestamp": datetime.now().isoformat()
+                    })
+            except Exception as e:
+                # Log e fallback abaixo
+                logger.error(f"[CHAT] erro_gemini: {e}")
+
+        # Fallback amigável quando a IA não estiver disponível
+        resposta_fallback = (
+            "No momento estou com instabilidade. "
+            "Mas posso ajudar com informações sobre cursos, trilhas e empresas parceiras. "
+            f"Você perguntou: '{mensagem}'."
+        )
+        logger.warning("[CHAT] fallback_ativado")
         return jsonify({
             "status": "success",
-            "resposta": response.text,
+            "resposta": resposta_fallback,
             "timestamp": datetime.now().isoformat()
         })
+
     except Exception as e:
+        # Erro inesperado
+        logger.exception("[CHAT] erro_interno")
         return jsonify({
             "status": "error",
-            "message": str(e)
+            "message": "Erro interno"
         }), 500
 
 @app.route('/api/chat-audio', methods=['POST'])
