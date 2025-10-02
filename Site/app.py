@@ -11,8 +11,10 @@ app.config.from_object(Config)
 CORS(app, origins=Config.CORS_ORIGINS)
 
 # Configuração da API do Gemini
+# Nota: "gemini-2.0-flash" requer SDKs mais novos. Para máxima compatibilidade
+# com a versão atual das dependências, utilizamos "gemini-pro" (texto).
 genai.configure(api_key=Config.GEMINI_API_KEY)
-model = genai.GenerativeModel('gemini-2.0-flash')
+model = genai.GenerativeModel('gemini-pro')
 
 # Dados simulados para cursos e trilhas
 cursos = [
@@ -75,6 +77,53 @@ empresas_parceiras = [
         "localizacao": "Rio de Janeiro, RJ"
     }
 ]
+
+# Resposta de fallback quando a IA não estiver disponível
+def gerar_resposta_fallback(mensagem_usuario: str) -> str:
+    mensagem = (mensagem_usuario or '').strip().lower()
+
+    try:
+        if any(p in mensagem for p in ['curso', 'cursos']):
+            titulos = ', '.join([c['titulo'] for c in cursos])
+            return (
+                f"Temos alguns cursos rápidos disponíveis: {titulos}. "
+                "Diga qual área você prefere que eu te indico um caminho."
+            )
+
+        if any(p in mensagem for p in ['trilha', 'trilhas', 'caminho']):
+            trilhas_txt = ', '.join([f"{t['nome']} ({t['duracao_total']})" for t in trilhas])
+            return (
+                f"Trabalhamos com estas trilhas: {trilhas_txt}. "
+                "Posso sugerir uma trilha com base no seu objetivo."
+            )
+
+        if any(p in mensagem for p in ['empresa', 'empresas', 'vaga', 'vagas', 'emprego', 'estágio', 'estagio']):
+            empresas_txt = ', '.join([f"{e['nome']} ({len(e['vagas'])} vagas)" for e in empresas_parceiras])
+            return (
+                f"Nossas empresas parceiras atuais: {empresas_txt}. "
+                "Quer que eu detalhe oportunidades por área?"
+            )
+
+        if any(p in mensagem for p in ['protocolo', '21 dias', 'psicológico', 'psicologico', 'hábito', 'habito']):
+            return (
+                "Temos um Protocolo Psicológico de 21 dias para criar hábito de estudo. "
+                "Você encontra o plano completo na seção 'Protocolo 21 Dias'. Quer um resumo da Semana 1?"
+            )
+
+        if any(p in mensagem for p in ['oi', 'olá', 'ola', 'hello', 'hi', 'ajuda']):
+            return (
+                "Olá! Posso ajudar com cursos, trilhas, empresas parceiras e o protocolo de 21 dias. "
+                "Diga, por exemplo: 'quero uma trilha para tecnologia'."
+            )
+    except Exception:
+        # Em caso de qualquer erro inesperado no fallback, retornar uma mensagem genérica
+        pass
+
+    return (
+        "No momento estou com acesso limitado à IA. "
+        "Ainda assim, posso te orientar sobre nossos cursos, trilhas, empresas e o protocolo de 21 dias. "
+        "Como posso ajudar?"
+    )
 
 # Protocolo psicológico de 21 dias
 protocolo_21_dias = {
@@ -193,23 +242,36 @@ def salvar_questionario():
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
-    try:
-        dados = request.json
-        mensagem = dados.get('mensagem', '')
-        
-        # Usando a API do Gemini
-        response = model.generate_content(mensagem)
-        
-        return jsonify({
-            "status": "success",
-            "resposta": response.text,
-            "timestamp": datetime.now().isoformat()
-        })
-    except Exception as e:
+    dados = request.json or {}
+    mensagem = dados.get('mensagem', '').strip()
+
+    if not mensagem:
         return jsonify({
             "status": "error",
-            "message": str(e)
-        }), 500
+            "message": "Mensagem vazia",
+        }), 400
+
+    # Tenta responder com a IA; se falhar, usa um fallback amigável
+    try:
+        response = model.generate_content(mensagem)
+        resposta_texto = getattr(response, 'text', None) or ''
+        if not resposta_texto:
+            raise RuntimeError('Resposta vazia do modelo')
+        return jsonify({
+            "status": "success",
+            "resposta": resposta_texto,
+            "timestamp": datetime.now().isoformat(),
+        })
+    except Exception as e:
+        # Log simples no servidor e devolve fallback com sucesso 200
+        print(f"[chat][fallback] Erro ao gerar com IA: {e}")
+        resposta_fallback = gerar_resposta_fallback(mensagem)
+        return jsonify({
+            "status": "success",
+            "resposta": resposta_fallback,
+            "timestamp": datetime.now().isoformat(),
+            "fallback": True,
+        })
 
 @app.route('/api/chat-audio', methods=['POST'])
 def chat_audio():

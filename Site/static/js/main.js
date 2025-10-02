@@ -1,4 +1,7 @@
 // Configurações globais
+// Em ambientes em que o app Flask está servido no mesmo domínio (Render),
+// manter vazio permite chamadas relativas. Se precisar apontar para outra origem,
+// defina aqui (ex.: 'https://estudamais.onrender.com').
 const API_BASE_URL = '';
 
 // Elementos DOM
@@ -318,7 +321,7 @@ async function sendMessage() {
     addTypingIndicator();
     
     try {
-        const response = await fetch('/api/chat', {
+        const response = await fetch(`${API_BASE_URL}/api/chat`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -333,6 +336,10 @@ async function sendMessage() {
             removeTypingIndicator();
             // Adicionar resposta do bot
             addMessage(data.resposta, 'bot');
+            // Em caso de fallback, exibir uma dica amigável discretamente
+            if (data.fallback) {
+                console.warn('Resposta gerada via fallback local.');
+            }
         } else {
             throw new Error(data.message);
         }
@@ -450,7 +457,7 @@ async function sendAudioMessage(audioBlob) {
         const formData = new FormData();
         formData.append('audio', audioBlob);
         
-        const response = await fetch('/api/chat-audio', {
+        const response = await fetch(`${API_BASE_URL}/api/chat-audio`, {
             method: 'POST',
             body: formData
         });
@@ -478,7 +485,7 @@ async function handleQuestionarioSubmit(e) {
     const dados = Object.fromEntries(formData.entries());
     
     try {
-        const response = await fetch('/api/questionario', {
+        const response = await fetch(`${API_BASE_URL}/api/questionario`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

@@ -22,7 +22,13 @@ class Config:
     DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///edutech.db')
     
     # Configurações de CORS
-    CORS_ORIGINS = ['http://localhost:3000', 'http://localhost:5000', 'http://127.0.0.1:5000']
+    # Inclui domínios locais e o domínio de produção no Render
+    CORS_ORIGINS = [
+        'http://localhost:3000',
+        'http://localhost:5000',
+        'http://127.0.0.1:5000',
+        'https://estudamais.onrender.com'
+    ]
     
     # Configurações de upload
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
