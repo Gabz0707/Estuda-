@@ -1,0 +1,37 @@
+flowchart LR
+  %% Use Case Diagram - Renewable Energy Management Platform
+  actorProsumer["Prosumer (Residential User)"]
+  actorTechnician["Technician"]
+  actorAdmin["Administrator"]
+  actorGrid["Grid Operator"]
+  actorBilling["Utility Billing System"]
+
+  subgraph REMS["Renewable Energy Management Platform"]
+    ucAuth((("Authenticate")))
+    ucMonitor((("Monitor Production & Consumption")))
+    ucBattery((("Control Battery Charge/Discharge")))
+    ucAlerts((("Receive Alerts")))
+    ucTicket((("Create Maintenance Ticket")))
+    ucReport((("Export Energy Report")))
+    ucForecast((("Forecast Generation")))
+    ucSellGrid((("Sell Energy to Grid")))
+    ucP2P((("Peer-to-Peer Energy Trade")))
+  end
+
+  actorProsumer --> ucAuth
+  actorProsumer --> ucMonitor
+  actorProsumer --> ucBattery
+  actorProsumer --> ucAlerts
+  actorProsumer --> ucReport
+  actorProsumer --> ucP2P
+
+  actorTechnician --> ucTicket
+  actorTechnician --> ucAlerts
+
+  actorAdmin --> ucForecast
+  actorAdmin --> ucReport
+
+  actorGrid --> ucSellGrid
+
+  ucReport <-->|"consumption/production data"| actorBilling
+  ucSellGrid -. "feed-in tariff" .-> actorBilling

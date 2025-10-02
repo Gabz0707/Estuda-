@@ -1,0 +1,38 @@
+flowchart LR
+  %% Component Diagram (approx via flowchart) - Renewable Energy Platform
+  subgraph Client
+    WebApp["Web App (SPA)"]
+    Mobile["Mobile App"]
+  end
+
+  subgraph Backend["Backend Platform"]
+    API["REST/GraphQL API"]
+    Auth["Auth Service"]
+    DeviceGW["Device Gateway"]
+    Forecast["Forecasting Service"]
+    Optim["Battery Optimization Service"]
+    BillingAdapter["Billing Adapter"]
+    Broker["Message Broker"]
+    DB[("PostgreSQL - Core DB")]
+    TSDB[("Time-series DB")]
+  end
+
+  Grid["Grid Operator"]
+  Utility["Utility Billing System"]
+  Devices["IoT Devices (Inverters, Batteries, Meters)"]
+
+  WebApp --> API
+  Mobile --> API
+  API --> Auth
+  API --> DeviceGW
+  API --> Forecast
+  API --> Optim
+  API --> DB
+  DeviceGW --> Broker
+  Broker --> TSDB
+  Forecast --> TSDB
+  Optim --> TSDB
+  API --> BillingAdapter
+  BillingAdapter --> Utility
+  DeviceGW <--> Devices
+  Grid <---> API

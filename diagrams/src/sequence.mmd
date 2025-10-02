@@ -1,0 +1,32 @@
+sequenceDiagram
+  %% Sequence Diagram - View Dashboard & Optimize Battery
+  autonumber
+  actor Prosumer
+  participant WebApp
+  participant API as Backend API
+  participant Auth as Auth Service
+  participant Device as Device Gateway
+  participant Forecast as Forecasting Service
+  participant Optim as Battery Optimizer
+  participant Billing as Billing Adapter
+
+  Prosumer->>WebApp: Login and open Dashboard
+  WebApp->>Auth: Authenticate(credentials)
+  Auth-->>WebApp: Token
+  WebApp->>API: GET /dashboard (Token)
+  API->>Device: Query latest telemetry
+  Device-->>API: Telemetry data
+  API->>Forecast: Compute generation forecast
+  Forecast-->>API: Forecast data
+  API->>Optim: Optimize battery schedule(forecast, constraints)
+  Optim-->>API: Charge/Discharge schedule
+  API-->>WebApp: Dashboard data (telemetry, forecast, schedule)
+  WebApp-->>Prosumer: Render dashboard
+
+  alt Surplus energy predicted
+    API->>Billing: Request feed-in tariff
+    Billing-->>API: Tariff
+    API-->>WebApp: Offer sell-to-grid option
+  else No surplus
+    API-->>WebApp: Battery self-consumption plan
+  end

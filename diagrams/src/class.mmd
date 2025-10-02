@@ -1,0 +1,88 @@
+classDiagram
+  %% Class Diagram - Renewable Energy Management Platform
+  class Prosumer {
+    +int id
+    +string name
+    +string email
+    +string address
+    +getDevices(): Device[]
+    +getEnergyBalance(range: TimeRange): float
+  }
+
+  class User {
+    +int id
+    +string email
+    +string passwordHash
+    +string role
+  }
+
+  class Device {
+    <<abstract>>
+    +int id
+    +string serial
+    +string type
+    +string location
+    +readTelemetry(): SensorReading
+  }
+
+  class Inverter {
+    +float maxPowerKw
+  }
+
+  class BatterySystem {
+    +float capacityKwh
+    +float maxChargeKw
+    +float maxDischargeKw
+    +charge(targetSoc: float): void
+    +discharge(targetSoc: float): void
+  }
+
+  class SensorReading {
+    +Date timestamp
+    +float powerW
+    +float energyKwh
+    +float socPercent
+  }
+
+  class MaintenanceTicket {
+    +int id
+    +string status
+    +open(note: string): void
+    +close(note: string): void
+  }
+
+  class Trade {
+    +int id
+    +float energyKwh
+    +float pricePerKwh
+    +string status
+    +execute(): void
+  }
+
+  class ReportService {
+    +exportEnergyReport(prosumerId: int, range: TimeRange): Report
+  }
+
+  class ForecastingService {
+    +forecast(prosumerId: int, horizonHours: int): float[]
+  }
+
+  class BatteryOptimizer {
+    +optimize(deviceId: int, forecast: float[]): Schedule
+  }
+
+  class TimeRange
+  class Report
+  class Schedule
+
+  Prosumer "1" --> "0..1" User : account
+  Prosumer "1" --> "*" Device : owns
+  Device "1" --> "*" SensorReading : logs
+  Device <|-- Inverter
+  Device <|-- BatterySystem
+  MaintenanceTicket "*" --> "1" Device : for
+  ReportService ..> Prosumer : reads
+  ForecastingService ..> SensorReading : uses
+  BatteryOptimizer ..> ForecastingService : uses
+  Trade "*" --> "1" Prosumer : buyer
+  Trade "*" --> "1" Prosumer : seller

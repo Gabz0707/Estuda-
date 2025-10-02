@@ -1,0 +1,72 @@
+erDiagram
+    %% ER Diagram - Renewable Energy Management Platform
+    PROSUMER ||--o{ DEVICE : owns
+    DEVICE ||--o{ SENSOR_READING : logs
+    DEVICE |o--o| BATTERY : may_include
+    DEVICE ||--o{ MAINTENANCE_TICKET : has
+    USER }o--|| PROSUMER : linked_profile
+    USER ||--o{ MAINTENANCE_TICKET : assigned
+    PROSUMER ||--o{ GRID_SALE : sells
+    PROSUMER ||--o{ TRADE : seller
+    PROSUMER ||--o{ TRADE : buyer
+
+    PROSUMER {
+      int id PK
+      string name
+      string email
+      string address
+    }
+    USER {
+      int id PK
+      string email
+      string password_hash
+      string role
+      int prosumer_id FK
+    }
+    DEVICE {
+      int id PK
+      string serial
+      string type
+      int prosumer_id FK
+      string location
+    }
+    SENSOR_READING {
+      int id PK
+      int device_id FK
+      datetime timestamp
+      float power_w
+      float energy_kwh
+      float soc_percent
+    }
+    BATTERY {
+      int id PK
+      int device_id FK
+      float capacity_kwh
+      float max_discharge_kw
+      float max_charge_kw
+    }
+    MAINTENANCE_TICKET {
+      int id PK
+      int device_id FK
+      int assigned_user_id FK
+      datetime opened_at
+      datetime closed_at
+      string status
+      string note
+    }
+    TRADE {
+      int id PK
+      int seller_prosumer_id FK
+      int buyer_prosumer_id FK
+      datetime executed_at
+      float energy_kwh
+      float price_per_kwh
+      string status
+    }
+    GRID_SALE {
+      int id PK
+      int prosumer_id FK
+      datetime executed_at
+      float energy_kwh
+      float feed_in_tariff
+    }
